@@ -1,0 +1,9 @@
+{
+  "name": "hadi-umrah-crm",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "npm install --prefix client --include=dev && npm run build --prefix client && npm install --prefix server",
+    "start": "node server/server.js"
+  }
+}
