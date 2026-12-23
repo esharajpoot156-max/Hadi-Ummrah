@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { rateLimit } from 'express-rate-limit';
 import mongoose from 'mongoose';
 import authRoutes from './routes/auth.js';
@@ -66,8 +67,13 @@ app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found' 
 
 // The built React app is served from the same address
 const clientDist = path.join(import.meta.dirname, '../client/dist');
-app.use(express.static(clientDist));
-app.get('/{*splat}', (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+// Only when the frontend is built on this server (it is on Vercel otherwise)
+if (existsSync(path.join(clientDist, 'index.html'))) {
+  app.use(express.static(clientDist));
+  app.get('/{*splat}', (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+} else {
+  app.get('/', (req, res) => res.send('Hadi Umrah API is running'));
+}
 
 app.use((err, req, res, next) => {
   console.error(err);
