@@ -7,7 +7,7 @@ import LeadDetail from './pages/LeadDetail';
 import Clients from './pages/Clients';
 import Quotations from './pages/Quotations';
 import Receipts from './pages/Receipts';
-import Accounts from './pages/Accounts';
+import Accounts from './pages/AccountsHub';
 import Vouchers from './pages/Vouchers';
 import Staff from './pages/Staff';
 import BulkWhatsApp from './pages/BulkWhatsApp';
@@ -19,7 +19,7 @@ function Private({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/leads" element={<Private><Leads /></Private>} />

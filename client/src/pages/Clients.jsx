@@ -5,11 +5,14 @@ import { api } from '../api';
 import ExcelTools from '../ExcelTools';
 import { printPage } from '../print';
 
-const emptyForm = { name: '', phone: '', travelInterest: '' };
+const emptyForm = { name: '', phone: '', travelInterest: '', packagePrice: '' };
+const money = (n) => 'PKR ' + (n || 0).toLocaleString();
 
 export default function Clients() {
   const [clients, setClients] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [search, setSearch] = useState('');
+  const [tab] = useState('All');
   const [error, setError] = useState('');
 
   async function load() {
@@ -51,6 +54,26 @@ export default function Clients() {
   const print = (list, title) =>
     printPage(title, ['Name', 'Phone', 'Interest', 'Status'], list.map((x) => [x.name, x.phone, x.travelInterest, x.status]));
 
+  const shown = clients.filter(
+    (x) => (tab === 'All' || x.status === tab) && `${x.name} ${x.phone}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  async function savePrice(client, value) {
+    if (Number(value) === (client.packagePrice || 0)) return;
+    try {
+      await api(`/leads/${client._id}`, 'PATCH', { packagePrice: Number(value) });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // paid is sent only to the admin
+  const isAdmin = clients.some((c) => c.paid !== undefined);
+  const total = clients.reduce((s, c) => s + (c.packagePrice || 0), 0);
+  const paid = clients.reduce((s, c) => s + (c.paid || 0), 0);
+  const pending = clients.reduce((s, c) => s + Math.max((c.packagePrice || 0) - (c.paid || 0), 0), 0);
+
   return (
     <div>
       <div className="page-head">
@@ -74,22 +97,49 @@ export default function Clients() {
         <input name="name" placeholder="Name" value={form.name} onChange={change} required />
         <input name="phone" placeholder="Phone" value={form.phone} onChange={change} required />
         <input name="travelInterest" placeholder="Travel interest" value={form.travelInterest} onChange={change} />
+        <input name="packagePrice" type="number" min="0" placeholder="Package price (PKR)" value={form.packagePrice} onChange={change} />
         <button type="submit">Add client</button>
       </form>
       </details>
 
       {error && <p>{error}</p>}
 
+      {isAdmin && (
+        <div className="summary">
+          <div className="card stat"><div className="stat-top">Total packages</div><strong>{money(total)}</strong></div>
+          <div className="card stat"><div className="stat-top">Received</div><strong>{money(paid)}</strong></div>
+          <div className="card stat hot"><div className="stat-top">Pending</div><strong>{money(pending)}</strong></div>
+        </div>
+      )}
+
+      <div className="filters">
+        <input placeholder="Search clients..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
       <table>
         <thead>
-          <tr><th>Name</th><th>Phone</th><th>Interest</th><th>Confirmed on</th><th>Actions</th></tr>
+          <tr><th>Name</th><th>Phone</th><th>Interest</th><th>Package price</th>{isAdmin && <><th>Received</th><th>Pending</th></>}<th>Confirmed on</th><th>Actions</th></tr>
         </thead>
         <tbody>
-          {clients.map((client) => (
+          {shown.map((client) => (
             <tr key={client._id}>
               <td>{client.name}</td>
               <td>{client.phone}</td>
               <td>{client.travelInterest}</td>
+              <td>
+                <input className="price" type="number" min="0" aria-label="Package price" key={client.packagePrice}
+                  defaultValue={client.packagePrice || ''} placeholder="Set price" onBlur={(e) => savePrice(client, e.target.value)} />
+              </td>
+              {isAdmin && (
+                <>
+                  <td>{money(client.paid)}</td>
+                  <td>
+                    {!client.packagePrice ? '-' : client.packagePrice > client.paid
+                      ? <span className="badge debit">{money(client.packagePrice - client.paid)}</span>
+                      : <span className="badge credit">Fully paid</span>}
+                  </td>
+                </>
+              )}
               <td>{new Date(client.convertedAt).toLocaleDateString('en-PK')}</td>
               <td>
                 <a href={`https://wa.me/${client.phone}`} target="_blank" rel="noreferrer" className="icon wa" title="WhatsApp"><MessageCircle size={15} /></a>

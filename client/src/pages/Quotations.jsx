@@ -139,7 +139,7 @@ export default function Quotations() {
 
       {error && <p>{error}</p>}
 
-      <table>
+      <table className="cards">
         <thead>
           <tr><th>No</th><th>Customer</th><th>Package</th><th>Total (PKR)</th><th>Actions</th></tr>
         </thead>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TrendingUp, TrendingDown, Users, UserCheck, Plus } from 'lucide-react';
+import { Plus, Users, Plane } from 'lucide-react';
 import { api } from '../api';
+import BalanceChart from '../BalanceChart';
 
 const money = (n) => 'PKR ' + n.toLocaleString();
 const monthKey = (d) => new Date(d).getFullYear() + '-' + new Date(d).getMonth();
@@ -36,36 +37,6 @@ function Count({ to, prefix = '' }) {
   return prefix + n.toLocaleString();
 }
 
-function Card({ title, value, prefix, icon: Icon, color = '' }) {
-  return (
-    <div className={`card stat ${color}`}>
-      <div className="stat-top"><span>{title}</span><i><Icon size={16} /></i></div>
-      <strong><Count to={value} prefix={prefix} /></strong>
-    </div>
-  );
-}
-
-function Chart({ months }) {
-  const max = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
-  return (
-    <div className="card">
-      <h3>Profit and Loss</h3>
-      <p className="sub"><i className="dot in" /> Income <i className="dot out" /> Expenses (last 6 months)</p>
-      <div className="bars">
-        {months.map((m) => (
-          <div key={m.label}>
-            <div className="pair">
-              <span className="in" title={money(m.income)} style={{ height: (m.income / max) * 100 + '%' }} />
-              <span className="out" title={money(m.expense)} style={{ height: (m.expense / max) * 100 + '%' }} />
-            </div>
-            <small>{m.label}</small>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [filter, setFilter] = useState('All');
@@ -85,9 +56,7 @@ export default function Dashboard() {
   }, []);
 
   if (!data) return <p>{error || 'Loading...'}</p>;
-  const { leads, clients, accounts, name } = data;
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const { leads, clients, accounts } = data;
 
   const activities = accounts
     ? [
@@ -100,33 +69,81 @@ export default function Dashboard() {
         .slice(0, 8)
     : [];
 
+  const income = accounts?.totalCredit || 0;
+  const spent = accounts?.totalDebit || 0;
+  const used = income ? Math.min(Math.round((spent / income) * 100), 100) : 0;
+  const months = accounts ? monthly(accounts) : [];
+  const max = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
+
   return (
     <div>
-      <h1>{greeting}, {name}</h1>
-      <p className="sub">Stay on top of your leads, payments and accounts.</p>
+      <div className="page-head">
+        <div>
+          <h1>Overview</h1>
+          <p className="sub">Leads, payments and accounts at a glance</p>
+        </div>
+        {accounts && <Link className="primary" to="/receipts"><Plus size={16} /> New receipt</Link>}
+      </div>
 
-      <div className={accounts ? 'hero' : ''}>
+      <div className="bento">
         {accounts && (
-          <div className="card balance">
-            <span className="sub">Total Balance</span>
-            <strong><Count to={accounts.balance} prefix="PKR " /></strong>
-            <div className="tools">
-              <Link className="primary dark" to="/receipts"><Plus size={16} /> Receipt</Link>
-              <Link className="primary soft" to="/accounts"><Plus size={16} /> Expense</Link>
+          <>
+            <BalanceChart accounts={accounts} />
+            <Link to="/receipts" className="card hot">
+              <span className="sub">Total income</span>
+              <strong><Count to={income} prefix="PKR " /></strong>
+              <div className="art eq">{[40, 70, 55, 90, 65, 100].map((h, i) => <b key={i} style={{ height: h + '%', animationDelay: i * 0.15 + 's' }} />)}</div>
+            </Link>
+            <Link to="/accounts" className="card t-rose">
+              <span className="sub">Expenses</span>
+              <strong><Count to={spent} prefix="PKR " /></strong>
+              <div className="art donut" style={{ '--p': used + '%' }}><span>{used}%</span></div>
+              <small className="sub">of income</small>
+            </Link>
+          </>
+        )}
+
+        <Link to="/leads" className="card t-green">
+          <span className="sub">Open leads</span>
+          <strong><Count to={leads.length} /></strong>
+          <div className="art radar"><Users size={20} /></div>
+        </Link>
+        <Link to="/clients" className="card t-amber">
+          <span className="sub">Clients</span>
+          <strong><Count to={clients.length} /></strong>
+          <div className="art faces">
+            {clients.slice(0, 5).map((c, i) => <b key={c._id} style={{ animationDelay: i * 0.2 + 's' }}>{c.name?.[0] || '?'}</b>)}
+          </div>
+        </Link>
+        {accounts && (
+          <Link to="/clients" className="card t-rose">
+            <span className="sub">Pending payments</span>
+            <strong><Count to={clients.reduce((s, c) => s + Math.max((c.packagePrice || 0) - (c.paid || 0), 0), 0)} prefix="PKR " /></strong>
+          </Link>
+        )}
+        <Link to="/vouchers" className={accounts ? 'card' : 'card wide'}>
+          <span className="sub">Umrah vouchers</span>
+          <strong>Lahore to Jeddah</strong>
+          <div className="art route"><Plane size={22} /></div>
+        </Link>
+
+        {accounts && (
+          <div className="card full">
+            <h3>Income vs expenses</h3>
+            <p className="sub"><i className="dot in" /> Income <i className="dot out" /> Expenses, last 6 months</p>
+            <div className="bars">
+              {months.map((m) => (
+                <div key={m.label}>
+                  <div className="pair">
+                    <span className="in" title={money(m.income)} style={{ height: (m.income / max) * 100 + '%' }} />
+                    <span className="out" title={money(m.expense)} style={{ height: (m.expense / max) * 100 + '%' }} />
+                  </div>
+                  <small>{m.label}</small>
+                </div>
+              ))}
             </div>
           </div>
         )}
-        <div className="stats">
-          {accounts && (
-            <>
-              <Card title="Total Income" value={accounts.totalCredit} prefix="PKR " icon={TrendingUp} color="hot" />
-              <Card title="Total Expenses" value={accounts.totalDebit} prefix="PKR " icon={TrendingDown} />
-            </>
-          )}
-          <Card title="Open Leads" value={leads.length} icon={Users} />
-          <Card title="Clients" value={clients.length} icon={UserCheck} />
-        </div>
-        {accounts && <Chart months={monthly(accounts)} />}
       </div>
 
       {accounts && (

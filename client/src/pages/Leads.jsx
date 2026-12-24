@@ -10,6 +10,8 @@ const emptyForm = { name: '', phone: '', travelInterest: '' };
 export default function Leads() {
   const [leads, setLeads] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState('All');
   const [error, setError] = useState('');
 
   async function loadLeads() {
@@ -46,6 +48,10 @@ export default function Leads() {
   const print = (list, title) =>
     printPage(title, ['Name', 'Phone', 'Interest', 'Status'], list.map((x) => [x.name, x.phone, x.travelInterest, x.status]));
 
+  const shown = leads.filter(
+    (x) => (tab === 'All' || x.status === tab) && `${x.name} ${x.phone}`.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <div>
       <div className="page-head">
@@ -74,12 +80,21 @@ export default function Leads() {
 
       {error && <p>{error}</p>}
 
+      <div className="filters">
+        <input placeholder="Search leads..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="tools">
+          {['All', 'New', 'Follow-up', 'Interested'].map((t) => (
+            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
+          ))}
+        </div>
+      </div>
+
       <table>
         <thead>
           <tr><th>Name</th><th>Phone</th><th>Interest</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
-          {leads.map((lead) => (
+          {shown.map((lead) => (
             <tr key={lead._id}>
               <td><Link to={`/leads/${lead._id}`}>{lead.name || 'No name'}</Link></td>
               <td>{lead.phone}</td>

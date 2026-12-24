@@ -129,7 +129,7 @@ export default function Receipts() {
 
       {error && <p>{error}</p>}
 
-      <table>
+      <table className="receipts">
         <thead>
           <tr><th>No</th><th>Date</th><th>Client</th><th>Amount (PKR)</th><th>Method</th><th>Actions</th></tr>
         </thead>

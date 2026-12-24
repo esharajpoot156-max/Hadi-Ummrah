@@ -30,6 +30,7 @@ const leadSchema = new mongoose.Schema(
       set: normalizePhone,
       match: [/^\d{10,15}$/, 'Invalid phone number'],
     },
+    packagePrice: { type: Number, default: 0, min: 0 },
     travelInterest: { type: String, trim: true, default: '' },
     source: { type: String, trim: true, default: 'Manual' },
     status: { type: String, enum: LEAD_STATUSES, default: 'New' },

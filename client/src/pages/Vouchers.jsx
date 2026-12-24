@@ -158,7 +158,7 @@ export default function Vouchers() {
 
       {error && <p>{error}</p>}
 
-      <table>
+      <table className="cards">
         <thead>
           <tr><th>No</th><th>Client</th><th>Passengers</th><th>Departure</th><th>Actions</th></tr>
         </thead>

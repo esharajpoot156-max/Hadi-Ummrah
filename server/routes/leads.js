@@ -22,7 +22,18 @@ function findLead(req) {
 router.get('/', async (req, res) => {
   const filter = myLeads(req);
   filter.convertedAt = { $exists: req.query.clients === 'true' };
-  const leads = await Lead.find(filter).sort({ createdAt: -1 });
+  const leads = await Lead.find(filter).sort({ createdAt: -1 }).lean();
+
+  // Money received from each client (admin only)
+  if (req.query.clients === 'true' && req.user.role === 'admin') {
+    const totals = await Receipt.aggregate([
+      { $match: { cancelled: false } },
+      { $group: { _id: '$client', paid: { $sum: '$amount' } } },
+    ]);
+    for (const lead of leads) {
+      lead.paid = totals.find((t) => String(t._id) === String(lead._id))?.paid || 0;
+    }
+  }
   res.json({ leads });
 });
 
@@ -35,10 +46,11 @@ router.get('/:id', async (req, res) => {
 
 // Add lead
 router.post('/', async (req, res) => {
-  const { name, phone, travelInterest, isClient } = req.body;
+  const { name, phone, travelInterest, isClient, packagePrice } = req.body;
   const assignedTo = req.user.role === 'admin' ? [] : [req.user._id];
   const lead = await Lead.create({
     name, phone, travelInterest, assignedTo,
+    packagePrice: packagePrice || 0,
     status: isClient ? 'Converted' : 'New',
   });
   res.status(201).json({ lead });
@@ -50,7 +62,7 @@ router.patch('/:id', async (req, res) => {
   if (!lead) return res.status(404).json({ message: 'Lead not found' });
 
   // Change only the fields that were sent
-  const fields = ['name', 'phone', 'travelInterest', 'status', 'followUpAt'];
+  const fields = ['packagePrice', 'name', 'phone', 'travelInterest', 'status', 'followUpAt'];
   for (const field of fields) {
     if (req.body[field] !== undefined) lead[field] = req.body[field];
   }
